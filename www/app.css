@@ -145,7 +145,7 @@ input { font: inherit; color: inherit; }
 .force { display: flex; gap: 3px; margin-top: 6px; }
 .force i { width: 14px; height: 4px; border-radius: 2px; background: var(--trait); }
 .force i.on { background: var(--vert); }
-.suppr { width: 34px; height: 34px; border-radius: 10px; color: #B9ADA9; font-size: 20px; flex: none; }
+.suppr { min-width: 40px; height: 40px; border-radius: 12px; background: #FCE8EA; color: var(--rouge); font-size: 13px; font-weight: 700; flex: none; display: grid; place-items: center; padding: 0 8px; }
 
 /* Interro */
 .choix-interro { display: flex; flex-direction: column; gap: 12px; }

@@ -89,6 +89,11 @@ window.natif = function (evt, d) {
   if (evt === 'traduction') { const f = enAttente[d.id]; delete enAttente[d.id]; if (f) f(d.erreur ? null : d.texte); return; }
   if (evt === 'modele') { modele = d.etat; majModele(); return; }
   if (evt === 'voix') { voixOk = d.prete; if (onglet === 'parler') afficher(); return; }
+  if (evt === 'voixErreur') {
+    if (!d.prete) { toast('Voix polonaise absente : installation…'); N && N.installerVoix(); }
+    else toast('Le son n’a pas marché. Monte le volume.');
+    return;
+  }
   const c = ecouteCible; if (!c) return;
   if (evt === 'pret') c.pret && c.pret();
   else if (evt === 'partiel') c.partiel && c.partiel(d.texte);
@@ -193,13 +198,27 @@ function montrerResultat() {
   r.innerHTML = `<div class="fr">${esc(dernier.fr)}</div>
     <div class="pl ${dernier.pl ? '' : 'attente'}">${dernier.pl ? esc(dernier.pl) : '…'}</div>
     ${dernier.pl ? blocGloses(dernier.pl) : ''}
+    ${dernier.pl ? `<button class="bouton" id="corriger" style="margin-top:10px">✎ Corriger la phrase</button>` : ''}
     ${dernier.pl ? `<div class="actions"><button class="bouton plein" id="reecouter">${I.son}Écouter</button><button class="bouton" id="lent">${I.lent}Lentement</button>
     <button class="bouton ${garde ? 'vert' : ''}" id="garder">${garde ? I.ok + 'Gardée' : I.etoile + 'Garder'}</button></div>` : ''}`;
   if (!dernier.pl) return;
   remplirGloses(r);
+  // Le micro a mal compris : la phrase revient dans la case, on la corrige et on retraduit
+  $('#corriger').onclick = () => {
+    const e = $('#ecrit'); if (!e) return;
+    S.historique = S.historique.filter(h => h.pl !== dernier.pl); sauver();
+    e.value = dernier.fr; e.focus(); e.setSelectionRange(e.value.length, e.value.length);
+    e.scrollIntoView({ block: 'center' });
+    toast('Corrige, puis appuie sur la flèche');
+  };
   $('#reecouter').onclick = () => parler(dernier.pl);
   $('#lent').onclick = () => parler(dernier.pl, true);
-  $('#garder').onclick = () => { garderPhrase(dernier.fr, dernier.pl); toast('Ajoutée à mes phrases'); montrerResultat(); };
+  // Garder / ne plus garder (on peut décliquer)
+  $('#garder').onclick = () => {
+    if (S.phrases[dernier.pl]) { delete S.phrases[dernier.pl]; sauver(); toast('Retirée de mes phrases'); }
+    else { garderPhrase(dernier.fr, dernier.pl); toast('Ajoutée à mes phrases'); }
+    montrerResultat();
+  };
 }
 function montrerHisto() {
   const h = $('#histo'); if (!h) return;
@@ -335,13 +354,13 @@ function vueMots() {
   ml.innerHTML = l.map((m, i) => `<div class="ligne"><div class="textes"><div class="pl">${esc(m.pl)}</div><div class="fr">${esc(m.fr)}</div>
     ${sousOnglet === 'phrases' ? blocGloses(m.pl) : ''}
     <div class="force">${[1, 2, 3, 4, 5].map(k => `<i class="${(m.force || 0) >= k ? 'on' : ''}"></i>`).join('')}</div></div>
-    <button class="petit-son" data-i="${i}">${I.son}</button><button class="suppr" data-x="${i}">×</button></div>`).join('');
+    <button class="petit-son" data-i="${i}">${I.son}</button><button class="suppr" data-x="${i}" aria-label="Supprimer"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join('');
   remplirGloses(ml);
   ml.querySelectorAll('[data-i]').forEach(b => b.onclick = () => parler(l[b.dataset.i].pl));
   ml.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
     const m = l[b.dataset.x];
     if (b.dataset.sur) { delete (sousOnglet === 'mots' ? S.mots : S.phrases)[m.pl]; sauver(); vueMots(); }
-    else { b.dataset.sur = 1; b.textContent = 'Retirer ?'; b.style.width = 'auto'; b.style.color = 'var(--rouge)'; b.style.fontSize = '13px'; b.style.fontWeight = '700'; }
+    else { b.dataset.sur = 1; b.textContent = 'Supprimer ?'; }
   });
 }
 
