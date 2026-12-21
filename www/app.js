@@ -107,7 +107,7 @@ let onglet = 'parler';
 document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { fermerFeuille(); onglet = b.dataset.onglet; afficher(); });
 function afficher() {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === onglet));
-  ({ parler: vueParler, apprendre: vueApprendre, mots: vueMots, interro: vueInterro })[onglet]();
+  ({ parler: vueParler, apprendre: vueApprendre, mots: vueMots, interro: vueInterro, conversation: vueConversation })[onglet]();
   $('#ecran').scrollTop = 0;
 }
 function entete(titre, texte, extra = '') {
@@ -499,3 +499,18 @@ function demarrerInterro(mode, seulement) {
 }
 
 afficher();
+
+/* =========================================================
+   5. DISCUTER : vraie conversation avec Claude (page dans l'appli Claude)
+   ========================================================= */
+const LIEN_CONVERSATION = 'https://claude.ai/artifact/3C65RNE8m7tQJRoT1oQ6Rv';
+function vueConversation() {
+  $('#ecran').innerHTML = entete('Discuter', 'Une vraie conversation avec Claude, en français ou en polonais.') +
+    `<div class="bloc"><div class="carte-conv">
+      <p><b>Claude vous répond en polonais</b>, avec la traduction en français qui s'affiche pendant qu'il écrit, le sens de chaque mot et la correction de vos phrases.</p>
+      <p>Demandez aussi « comment on dit… » à tout moment.</p>
+      <button class="bouton plein" id="ouvrir-conv" style="width:100%;margin-top:14px">Ouvrir la conversation</button>
+      <p class="petit-txt">Elle s'ouvre dans l'appli Claude, avec votre compte : rien à installer.</p>
+    </div></div>`;
+  $('#ouvrir-conv').onclick = () => { if (N && N.ouvrirLien) N.ouvrirLien(LIEN_CONVERSATION); else location.href = LIEN_CONVERSATION; };
+}
